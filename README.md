@@ -21,8 +21,53 @@ If `GEMINI_API_KEY` is omitted, the engine automatically uses the built-in deter
 
 ## Running Tests
 
+### Unit & Integration Tests (`pytest`, standalone — no running server needed)
+
+Run all unit & integration tests:
 ```bash
 python3 -m pytest -v tests/
+```
+
+Run Night 0 replay tests (`Night_Watch_Night_0.json`):
+```bash
+python3 -m pytest -v tests/test_night_0.py
+```
+
+Run validation, out-of-order, concurrency, bank mechanics & Gemini mock tests:
+```bash
+python3 -m pytest -v tests/test_comprehensive.py
+```
+
+Run built-in facts, 49 features, `422 COMPILATION_FAILED`, tie-break & isolation tests:
+```bash
+python3 -m pytest -v tests/test_features_and_rules.py
+```
+
+### Live Server Tests (start `python3 main.py` first)
+
+Health check:
+```bash
+curl -i http://127.0.0.1:8000/health
+```
+
+Grader simulation (100-mark rubric across 3 concurrent nights):
+```bash
+python3 scripts/simulate_grader.py http://127.0.0.1:8000
+```
+
+Adversarial challenge suite (5-level nesting, 64-bit ints, 30-req rush, consecutive drops, isolation):
+```bash
+python3 scripts/challenge_server.py http://127.0.0.1:8000
+```
+
+Custom end-to-end adversarial test (card testing, freeze, analyst verdicts, capacity overflow):
+```bash
+python3 scripts/third_test.py
+```
+
+Deep integration stress replay (`gpt_data.json` with OOO wave, rules update, freeze & idempotency):
+```bash
+python3 scripts/gpt_test.py http://127.0.0.1:8000 scripts/gpt_data.json
 ```
 
 ## Deployment

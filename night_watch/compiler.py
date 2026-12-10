@@ -608,7 +608,7 @@ def _parse_leaf(clause: str, quotes: list[str]) -> dict[str, Any]:
     cl = c.lower()
 
     # Special shorthand event-type / enum predicates
-    if re.search(r"it['’]?s a transfer to a payee (?:they|this customer) (?:have|has) never paid before", cl):
+    if re.search(r"(?:it['’]?s|this is) a transfer to a payee (?:they|this customer) (?:have|has) never paid before", cl):
         return {"fact": "counterparty.is_new", "op": "eq", "value": True}
     if re.search(r"\baged 60 or more\b", cl):
         return {"fact": "event.customer.age_band", "op": "eq", "value": "60+"}
@@ -737,7 +737,7 @@ def _parse_condition(cond_str: str, quotes: list[str]) -> dict[str, Any]:
         return items
 
     m_all_colon = re.match(
-        r"^(?:all\s+of\s+these(?:\s+are\s+met)?|(?:\w+)\s+things(?:\s+come\s+together)?)\s*:\s*(.+)$",
+        r"^(?:all\s+of\s+these(?:\s+are\s+(?:met|true))?|(?:\w+)\s+things(?:\s+come\s+together)?)\s*:\s*(.+)$",
         s,
         re.I,
     )
@@ -745,7 +745,7 @@ def _parse_condition(cond_str: str, quotes: list[str]) -> dict[str, Any]:
         items = _split_list_body(m_all_colon.group(1), "and")
         return {"all": [_parse_condition(x, quotes) for x in items]}
 
-    m_any_colon = re.match(r"^(?:any\s+(?:one\s+)?of\s+these(?:\s+are\s+met)?)\s*:\s*(.+)$", s, re.I)
+    m_any_colon = re.match(r"^(?:any\s+(?:one\s+)?of\s+these(?:\s+are\s+(?:met|true))?)\s*:\s*(.+)$", s, re.I)
     if m_any_colon:
         items = _split_list_body(m_any_colon.group(1), "or")
         return {"any": [_parse_condition(x, quotes) for x in items]}

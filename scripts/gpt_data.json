@@ -1,0 +1,895 @@
+{
+  "test_name": "Night Watch — Deep Integration Stress Test",
+  "format_note": "Custom replay fixture. POST each event object to /decide. The duplicate wave resends seq 7 byte-for-byte after SESSION_END.",
+  "night": "STRESS-NIGHT-001",
+  "path": "main",
+  "waves": [
+    {
+      "kind": "seq",
+      "order": [
+        1
+      ]
+    },
+    {
+      "kind": "ooo",
+      "order": [
+        3,
+        2
+      ],
+      "stagger_ms": 40
+    },
+    {
+      "kind": "seq",
+      "order": [
+        4
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        5
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        6
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        7
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        8
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        9
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        10
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        11
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        12
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        13
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        14
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        15
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        16
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        17
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        18
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        19
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        20
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        21
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        22
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        23
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        24
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        25
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        26
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        27
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        28
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        29
+      ]
+    },
+    {
+      "kind": "seq",
+      "order": [
+        30
+      ]
+    },
+    {
+      "kind": "duplicate",
+      "order": [
+        7
+      ]
+    }
+  ],
+  "deliveries": [
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 1,
+      "type": "SESSION_START",
+      "ts": "2026-12-10T22:00:00+06:00",
+      "received_at": "2026-12-10T22:00:00+06:00",
+      "config": {
+        "night_start": "2026-12-10T22:00:00+06:00",
+        "night_end": "2026-12-11T04:00:00+06:00",
+        "hold_capacity_per_hour": 1,
+        "gap_timeout_ms": 1500,
+        "accounts": [
+          {
+            "account_id": "A-100",
+            "customer_id": "C-100",
+            "balance": 100000
+          },
+          {
+            "account_id": "A-200",
+            "customer_id": "C-200",
+            "balance": 50000
+          },
+          {
+            "account_id": "A-300",
+            "customer_id": "C-300",
+            "balance": 20000
+          }
+        ],
+        "rules": {
+          "version": "STRESS-R1",
+          "default": {
+            "decision": "APPROVE",
+            "reason": "NONE"
+          },
+          "rules": [
+            {
+              "id": "R-DISABLED-00",
+              "priority": 0,
+              "enabled": false,
+              "text": "If the payee has been confirmed by the bank's analysts as a fraudster, decline it as mule activity, freeze the account, and don't check any further rules."
+            },
+            {
+              "id": "R-CONFIRMED-01",
+              "priority": 5,
+              "enabled": true,
+              "text": "If the payee has been confirmed by the bank's analysts as a fraudster, decline it as mule activity, freeze the account, and don't check any further rules."
+            },
+            {
+              "id": "R-STRICT-TYPE-02",
+              "priority": 7,
+              "enabled": true,
+              "text": "If whether the payee is new equals the number 1, decline it as card testing, freeze the account, and don't check any further rules."
+            },
+            {
+              "id": "R-ATO-NESTED-03",
+              "priority": 10,
+              "enabled": true,
+              "text": "If all of these are true: the customer has failed to log in 2 or more times in the 45 minutes before this event; the customer's latest SIM swap was 60 minutes ago or less; this is a transfer to a payee this customer has never paid before; and either the amount is 50000 Taka or more or the number of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 10 minutes before this one is 1 or more, then hold it for the analysts as an account takeover, and keep checking the rest."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 2,
+      "type": "LOGIN",
+      "ts": "2026-12-10T22:01:00+06:00",
+      "received_at": "2026-12-10T22:01:03+06:00",
+      "customer": {
+        "id": "C-100",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1800,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Dhaka"
+      },
+      "device_id": "D-SHARED",
+      "geo": "Dhaka",
+      "success": false
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 3,
+      "type": "LOGIN",
+      "ts": "2026-12-10T22:02:00+06:00",
+      "received_at": "2026-12-10T22:02:02+06:00",
+      "customer": {
+        "id": "C-100",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1800,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Dhaka"
+      },
+      "device_id": "D-SHARED",
+      "geo": "Dhaka",
+      "success": false
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 4,
+      "type": "SIM_SWAP",
+      "ts": "2026-12-10T22:03:00+06:00",
+      "received_at": "2026-12-10T22:03:00+06:00",
+      "customer": {
+        "id": "C-100",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1800,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Dhaka"
+      }
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 5,
+      "type": "DEVICE_CHANGE",
+      "ts": "2026-12-10T22:04:00+06:00",
+      "received_at": "2026-12-10T22:04:00+06:00",
+      "customer": {
+        "id": "C-100",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1800,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Dhaka"
+      },
+      "old_device_id": "D-SHARED",
+      "new_device_id": "D-NEW"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 6,
+      "type": "BENEFICIARY_ADD",
+      "ts": "2026-12-10T22:05:00+06:00",
+      "received_at": "2026-12-10T22:05:00+06:00",
+      "customer": {
+        "id": "C-100",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1800,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Dhaka"
+      },
+      "beneficiary": {
+        "account_id": "X-900",
+        "bank": "Other Bank",
+        "name": "North Star Supplies"
+      }
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 7,
+      "type": "TRANSFER",
+      "ts": "2026-12-10T22:10:00+06:00",
+      "received_at": "2026-12-10T22:10:00+06:00",
+      "customer": {
+        "id": "C-100",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1800,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Dhaka"
+      },
+      "account_id": "A-100",
+      "amount": 50000,
+      "rail": "NPSB",
+      "device_id": "D-NEW",
+      "geo": "Dhaka",
+      "counterparty": {
+        "account_id": "X-900",
+        "bank": "Other Bank",
+        "name": "North Star Supplies",
+        "first_seen": null
+      },
+      "memo": "family support"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 8,
+      "type": "TRANSFER",
+      "ts": "2026-12-10T22:11:00+06:00",
+      "received_at": "2026-12-10T22:11:00+06:00",
+      "customer": {
+        "id": "C-100",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1800,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Dhaka"
+      },
+      "account_id": "A-100",
+      "amount": 5000,
+      "rail": "NPSB",
+      "device_id": "D-NEW",
+      "geo": "Dhaka",
+      "counterparty": {
+        "account_id": "X-900",
+        "bank": "Other Bank",
+        "name": "North Star Supplies",
+        "first_seen": null
+      },
+      "memo": "second instalment"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 9,
+      "type": "ANALYST_VERDICT",
+      "ts": "2026-12-10T22:12:00+06:00",
+      "received_at": "2026-12-10T22:12:00+06:00",
+      "ref_seq": 7,
+      "verdict": "FRAUD"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 10,
+      "type": "TRANSFER",
+      "ts": "2026-12-10T22:13:00+06:00",
+      "received_at": "2026-12-10T22:13:00+06:00",
+      "customer": {
+        "id": "C-100",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1800,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Dhaka"
+      },
+      "account_id": "A-100",
+      "amount": 1000,
+      "rail": "BEFTN",
+      "device_id": "D-NEW",
+      "geo": "Dhaka",
+      "counterparty": {
+        "account_id": "X-900",
+        "bank": "Other Bank",
+        "name": "North Star Supplies",
+        "first_seen": null
+      },
+      "memo": "follow-up"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 11,
+      "type": "MFS_CASHOUT",
+      "ts": "2026-12-10T22:14:00+06:00",
+      "received_at": "2026-12-10T22:14:00+06:00",
+      "customer": {
+        "id": "C-100",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1800,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Dhaka"
+      },
+      "account_id": "A-100",
+      "amount": 1000,
+      "agent_id": "AG-100",
+      "geo": "Dhaka",
+      "memo": "cash"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 12,
+      "type": "REMITTANCE_IN",
+      "ts": "2026-12-10T22:15:00+06:00",
+      "received_at": "2026-12-10T22:15:00+06:00",
+      "customer": {
+        "id": "C-100",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1800,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Dhaka"
+      },
+      "account_id": "A-100",
+      "amount": 10000,
+      "source_country": "AE"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 13,
+      "type": "RULES_UPDATE",
+      "ts": "2026-12-10T22:20:00+06:00",
+      "received_at": "2026-12-10T22:20:00+06:00",
+      "rules": {
+        "version": "STRESS-R2",
+        "default": {
+          "decision": "APPROVE",
+          "reason": "NONE"
+        },
+        "rules": [
+          {
+            "id": "R-MEMO-01",
+            "priority": 10,
+            "enabled": true,
+            "text": "If the memo of the latest earlier event among transfers or MFS cash-outs of the same account contains any of these, ignoring case: \"urgent\", \"gift\", and 10 minutes or less have passed since this customer last added this payee as a beneficiary, then decline it as a social engineering scam, and don't check any further rules."
+          },
+          {
+            "id": "R-CARD-02",
+            "priority": 20,
+            "enabled": true,
+            "text": "If the number of earlier card payments of the same card whose amount is at most 100 Taka in the 10 minutes before this one is 3 or more, hold it for the analysts as card testing, and keep checking the rest."
+          },
+          {
+            "id": "R-AGENTS-03",
+            "priority": 30,
+            "enabled": true,
+            "text": "If the number of different agent IDs among the earlier MFS cash-outs of the same account in the 90 minutes before this one, counting this cash-out too when it qualifies, is 3 or more, hold it for the analysts as mule activity, and keep checking the rest."
+          }
+        ]
+      }
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 14,
+      "type": "BENEFICIARY_ADD",
+      "ts": "2026-12-11T00:21:00+06:00",
+      "received_at": "2026-12-11T00:21:00+06:00",
+      "customer": {
+        "id": "C-200",
+        "segment": "BUSINESS",
+        "age_band": "36-45",
+        "account_age_days": 2400,
+        "last_active_days": 2,
+        "avg_monthly_out": 60000,
+        "home_geo": "Rajshahi"
+      },
+      "beneficiary": {
+        "account_id": "X-901",
+        "bank": "Other Bank",
+        "name": "Metro Parts"
+      }
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 15,
+      "type": "TRANSFER",
+      "ts": "2026-12-11T00:22:00+06:00",
+      "received_at": "2026-12-11T00:22:00+06:00",
+      "customer": {
+        "id": "C-200",
+        "segment": "BUSINESS",
+        "age_band": "36-45",
+        "account_age_days": 2400,
+        "last_active_days": 2,
+        "avg_monthly_out": 60000,
+        "home_geo": "Rajshahi"
+      },
+      "account_id": "A-200",
+      "amount": 1000,
+      "rail": "NPSB",
+      "device_id": "D-BIZ",
+      "geo": "Rajshahi",
+      "counterparty": {
+        "account_id": "X-901",
+        "bank": "Other Bank",
+        "name": "Metro Parts",
+        "first_seen": null
+      },
+      "memo": "URGENT gift"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 16,
+      "type": "TRANSFER",
+      "ts": "2026-12-11T00:23:00+06:00",
+      "received_at": "2026-12-11T00:23:00+06:00",
+      "customer": {
+        "id": "C-200",
+        "segment": "BUSINESS",
+        "age_band": "36-45",
+        "account_age_days": 2400,
+        "last_active_days": 2,
+        "avg_monthly_out": 60000,
+        "home_geo": "Rajshahi"
+      },
+      "account_id": "A-200",
+      "amount": 1000,
+      "rail": "NPSB",
+      "device_id": "D-BIZ",
+      "geo": "Rajshahi",
+      "counterparty": {
+        "account_id": "X-901",
+        "bank": "Other Bank",
+        "name": "Metro Parts",
+        "first_seen": null
+      },
+      "memo": "routine payment"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 17,
+      "type": "CARD_TXN",
+      "ts": "2026-12-11T00:30:00+06:00",
+      "received_at": "2026-12-11T00:30:00+06:00",
+      "customer": {
+        "id": "C-200",
+        "segment": "BUSINESS",
+        "age_band": "36-45",
+        "account_age_days": 2400,
+        "last_active_days": 2,
+        "avg_monthly_out": 60000,
+        "home_geo": "Rajshahi"
+      },
+      "account_id": "A-200",
+      "amount": 50,
+      "card_id": "CARD-77",
+      "merchant": {
+        "id": "M-FOOD",
+        "category": "GROCERY",
+        "country": "BD"
+      },
+      "entry_mode": "ONLINE"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 18,
+      "type": "CARD_TXN",
+      "ts": "2026-12-11T00:31:00+06:00",
+      "received_at": "2026-12-11T00:31:00+06:00",
+      "customer": {
+        "id": "C-200",
+        "segment": "BUSINESS",
+        "age_band": "36-45",
+        "account_age_days": 2400,
+        "last_active_days": 2,
+        "avg_monthly_out": 60000,
+        "home_geo": "Rajshahi"
+      },
+      "account_id": "A-200",
+      "amount": 70,
+      "card_id": "CARD-77",
+      "merchant": {
+        "id": "M-FOOD",
+        "category": "GROCERY",
+        "country": "BD"
+      },
+      "entry_mode": "ONLINE"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 19,
+      "type": "CARD_TXN",
+      "ts": "2026-12-11T00:32:00+06:00",
+      "received_at": "2026-12-11T00:32:00+06:00",
+      "customer": {
+        "id": "C-200",
+        "segment": "BUSINESS",
+        "age_band": "36-45",
+        "account_age_days": 2400,
+        "last_active_days": 2,
+        "avg_monthly_out": 60000,
+        "home_geo": "Rajshahi"
+      },
+      "account_id": "A-200",
+      "amount": 90,
+      "card_id": "CARD-77",
+      "merchant": {
+        "id": "M-FOOD",
+        "category": "GROCERY",
+        "country": "BD"
+      },
+      "entry_mode": "ONLINE"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 20,
+      "type": "CARD_TXN",
+      "ts": "2026-12-11T00:33:00+06:00",
+      "received_at": "2026-12-11T00:33:00+06:00",
+      "customer": {
+        "id": "C-200",
+        "segment": "BUSINESS",
+        "age_band": "36-45",
+        "account_age_days": 2400,
+        "last_active_days": 2,
+        "avg_monthly_out": 60000,
+        "home_geo": "Rajshahi"
+      },
+      "account_id": "A-200",
+      "amount": 120,
+      "card_id": "CARD-77",
+      "merchant": {
+        "id": "M-FOOD",
+        "category": "GROCERY",
+        "country": "BD"
+      },
+      "entry_mode": "ONLINE"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 21,
+      "type": "ANALYST_VERDICT",
+      "ts": "2026-12-11T00:34:00+06:00",
+      "received_at": "2026-12-11T00:34:00+06:00",
+      "ref_seq": 20,
+      "verdict": "LEGIT"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 22,
+      "type": "MFS_CASHOUT",
+      "ts": "2026-12-11T00:40:00+06:00",
+      "received_at": "2026-12-11T00:40:00+06:00",
+      "customer": {
+        "id": "C-200",
+        "segment": "BUSINESS",
+        "age_band": "36-45",
+        "account_age_days": 2400,
+        "last_active_days": 2,
+        "avg_monthly_out": 60000,
+        "home_geo": "Rajshahi"
+      },
+      "account_id": "A-200",
+      "amount": 1000,
+      "agent_id": "AG-A",
+      "geo": "Rajshahi",
+      "memo": "withdrawal"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 23,
+      "type": "MFS_CASHOUT",
+      "ts": "2026-12-11T00:41:00+06:00",
+      "received_at": "2026-12-11T00:41:00+06:00",
+      "customer": {
+        "id": "C-200",
+        "segment": "BUSINESS",
+        "age_band": "36-45",
+        "account_age_days": 2400,
+        "last_active_days": 2,
+        "avg_monthly_out": 60000,
+        "home_geo": "Rajshahi"
+      },
+      "account_id": "A-200",
+      "amount": 1000,
+      "agent_id": "AG-B",
+      "geo": "Rajshahi",
+      "memo": "withdrawal"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 24,
+      "type": "MFS_CASHOUT",
+      "ts": "2026-12-11T00:42:00+06:00",
+      "received_at": "2026-12-11T00:42:00+06:00",
+      "customer": {
+        "id": "C-200",
+        "segment": "BUSINESS",
+        "age_band": "36-45",
+        "account_age_days": 2400,
+        "last_active_days": 2,
+        "avg_monthly_out": 60000,
+        "home_geo": "Rajshahi"
+      },
+      "account_id": "A-200",
+      "amount": 1000,
+      "agent_id": "AG-C",
+      "geo": "Rajshahi",
+      "memo": "withdrawal"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 25,
+      "type": "BILL_PAY",
+      "ts": "2026-12-11T00:45:00+06:00",
+      "received_at": "2026-12-11T00:45:00+06:00",
+      "customer": {
+        "id": "C-200",
+        "segment": "BUSINESS",
+        "age_band": "36-45",
+        "account_age_days": 2400,
+        "last_active_days": 2,
+        "avg_monthly_out": 60000,
+        "home_geo": "Rajshahi"
+      },
+      "account_id": "A-200",
+      "amount": 1000,
+      "biller_category": "ELECTRICITY"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 26,
+      "type": "TRANSFER",
+      "ts": "2026-12-11T00:46:00+06:00",
+      "received_at": "2026-12-11T00:46:00+06:00",
+      "customer": {
+        "id": "C-200",
+        "segment": "BUSINESS",
+        "age_band": "36-45",
+        "account_age_days": 2400,
+        "last_active_days": 2,
+        "avg_monthly_out": 60000,
+        "home_geo": "Rajshahi"
+      },
+      "account_id": "A-200",
+      "amount": 2000,
+      "rail": "INTERNAL",
+      "device_id": "D-BIZ",
+      "geo": "Rajshahi",
+      "counterparty": {
+        "account_id": "A-300",
+        "bank": "Byte City Bank",
+        "name": "Student Account",
+        "first_seen": "2026-12-01"
+      },
+      "memo": "own account transfer"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 27,
+      "type": "ANALYST_VERDICT",
+      "ts": "2026-12-11T00:47:00+06:00",
+      "received_at": "2026-12-11T00:47:00+06:00",
+      "ref_seq": 24,
+      "verdict": "FRAUD"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 28,
+      "type": "SALARY_CREDIT",
+      "ts": "2026-12-11T00:50:00+06:00",
+      "received_at": "2026-12-11T00:50:00+06:00",
+      "customer": {
+        "id": "C-100",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1800,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Dhaka"
+      },
+      "account_id": "A-100",
+      "amount": 5000,
+      "source": "Byte City Payroll"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 29,
+      "type": "TRANSFER",
+      "ts": "2026-12-11T00:51:00+06:00",
+      "received_at": "2026-12-11T00:51:00+06:00",
+      "customer": {
+        "id": "C-100",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1800,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Dhaka"
+      },
+      "account_id": "A-100",
+      "amount": 1000,
+      "rail": "RTGS",
+      "device_id": "D-NEW",
+      "geo": "Dhaka",
+      "counterparty": {
+        "account_id": "X-901",
+        "bank": "Other Bank",
+        "name": "Metro Parts",
+        "first_seen": null
+      },
+      "memo": "after freeze"
+    },
+    {
+      "session_id": "STRESS-NIGHT-001",
+      "seq": 30,
+      "type": "SESSION_END",
+      "ts": "2026-12-11T01:00:00+06:00",
+      "received_at": "2026-12-11T01:00:00+06:00"
+    }
+  ],
+  "test_intent": [
+    "Out-of-order buffering: seq 3 is delivered before seq 2; the requests overlap by 40 ms.",
+    "Idempotency: seq 7 is resent after SESSION_END and must return its original response exactly.",
+    "Rule compilation: spoken English, nested all/any, strict boolean-versus-number mismatch, disabled rule, and complete ruleset replacement.",
+    "History/features: failed logins, SIM-swap age, outgoing-payment count, last outgoing memo, beneficiary-add age, small-card count, and distinct MFS agents.",
+    "Ledger: reserve HOLD, capacity overflow, FRAUD release, LEGIT capture, internal-transfer credit, frozen-account debit rejection, and incoming credit to a frozen account.",
+    "Expected decision checkpoints are in the companion README; explanation text is intentionally not compared."
+  ],
+  "expected_decision_checkpoints": {
+    "7": "HOLD / ACCOUNT_TAKEOVER (R-ATO-NESTED-03)",
+    "8": "APPROVE / HOLD_CAPACITY_EXCEEDED; R-ATO-NESTED-03 remains matched",
+    "10": "DECLINE / MULE_ACTIVITY with FREEZE (R-CONFIRMED-01)",
+    "11": "DECLINE / ACCOUNT_FROZEN",
+    "12": "APPROVE; incoming money is credited despite the freeze",
+    "16": "DECLINE / SOCIAL_ENGINEERING_SCAM (R-MEMO-01)",
+    "20": "HOLD / CARD_TESTING (R-CARD-02)",
+    "24": "APPROVE / HOLD_CAPACITY_EXCEEDED; R-AGENTS-03 remains matched",
+    "26": "APPROVE / INTERNAL transfer credits A-300",
+    "29": "DECLINE / ACCOUNT_FROZEN",
+    "duplicate seq 7": "Must exactly equal the first response to seq 7"
+  }
+}
