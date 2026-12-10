@@ -1,10 +1,10 @@
 Night Watch Full Test Run
 Target : https://night-watch-490655879488.asia-southeast1.run.app
-Time   : 2026-12-10 20:14:46 +0600
+Time   : 2026-12-10 20:29:59 +0600
 
-GET /health -> HTTP 200 {"status":"ok"} (0.295s)
+GET /health -> HTTP 200 {"status":"ok"} (0.315s)
 ==============================================================================
-SUITE: test_1.py  (FAIL, 99/100 checks, score 98.20/100.00, elapsed 9.53s)
+SUITE: test_1.py  (FAIL, 99/100 checks, score 98.20/100.00, elapsed 9.80s)
 ==============================================================================
 Running adversarial challenge suite against https://night-watch-490655879488.asia-southeast1.run.app ...
 
@@ -19,16 +19,16 @@ Running adversarial challenge suite against https://night-watch-490655879488.asi
   Validation              :   3/3   checks             ->  7.00 /  7
   Isolation               :   2/2   checks             ->  6.00 /  6
   TOTAL                   :                            ->  98.20 / 100.00
-  Max /decide latency: 1.802 s (limit 8.000 s)
+  Max /decide latency: 2.026 s (limit 8.000 s)
 
 FAILURES (1):
   - [Facts & features] N1 seq=13 first_seen_days: got None, expected 11
 
 ==============================================================================
-SUITE: test_2.py  (PASS, 66/66 checks, score 100.00/100.00, elapsed 5.82s)
+SUITE: test_2.py  (PASS, 66/66 checks, score 100.00/100.00, elapsed 6.03s)
 ==============================================================================
 Simulating Night Watch grader against https://night-watch-490655879488.asia-southeast1.run.app ...
-GET /health -> 200 {"status":"ok"} (0.248s)
+GET /health -> 200 {"status":"ok"} (0.307s)
 
 === test_2.py (Grader Simulation) — 9-DIMENSION SCORE (Problem Statement §11) ===
   Facts & features        :   7/7   checks             -> 18.00 / 18
@@ -41,11 +41,11 @@ GET /health -> 200 {"status":"ok"} (0.248s)
   Validation              :   3/3   checks             ->  7.00 /  7
   Isolation               :   2/2   checks             ->  6.00 /  6
   TOTAL                   :                            -> 100.00 / 100.00
-  Max /decide latency: 1.741 s (limit 8.000 s)
+  Max /decide latency: 1.736 s (limit 8.000 s)
 STATUS: PASS
 
 ==============================================================================
-SUITE: gemini_test_case.py  (FAIL, 46/47 checks, score 96.40/100.00, elapsed 5.26s)
+SUITE: gemini_test_case.py  (FAIL, 46/47 checks, score 96.40/100.00, elapsed 6.06s)
 ==============================================================================
 === gemini_test_case.py — 9-DIMENSION SCORE (Problem Statement §11) ===
   Facts & features        :   4/5   checks             -> 14.40 / 18
@@ -58,13 +58,13 @@ SUITE: gemini_test_case.py  (FAIL, 46/47 checks, score 96.40/100.00, elapsed 5.2
   Validation              :   4/4   checks             ->  7.00 /  7
   Isolation               :   7/7   checks             ->  6.00 /  6
   TOTAL                   :                            ->  96.40 / 100.00
-  Max /decide latency: 0.717 s (limit 8.000 s)
+  Max /decide latency: 1.727 s (limit 8.000 s)
 
 FAILURES (1):
   - [Facts & features] seq 3 cp_senders_30m: got None, expected 1
 
 ==============================================================================
-SUITE: gpt_test.py  (FAIL, 83/86 checks, score 97.74/100.00, elapsed 7.37s)
+SUITE: gpt_test.py  (FAIL, 83/86 checks, score 97.74/100.00, elapsed 11.03s)
 ==============================================================================
 === gpt_test.py (gpt_data.json) — 9-DIMENSION SCORE (Problem Statement §11) ===
   Facts & features        :  11/12  checks             -> 16.50 / 18
@@ -77,7 +77,7 @@ SUITE: gpt_test.py  (FAIL, 83/86 checks, score 97.74/100.00, elapsed 7.37s)
   Validation              :   2/2   checks             ->  7.00 /  7
   Isolation               :   2/2   checks             ->  6.00 /  6
   TOTAL                   :                            ->  97.74 / 100.00
-  Max /decide latency: 0.301 s (limit 8.000 s)
+  Max /decide latency: 2.041 s (limit 8.000 s)
 
 FAILURES (3):
   - [Ledger] seq=24 reason_codes: got ['NONE'], expected ['HOLD_CAPACITY_EXCEEDED']
@@ -85,7 +85,7 @@ FAILURES (3):
   - [Facts & features] seq=24 f.agents_90m: got None, expected 3
 
 ==============================================================================
-SUITE: copilot_test.py  (PASS, 83/83 checks, score 100.00/100.00, elapsed 5.15s)
+SUITE: copilot_test.py  (PASS, 83/83 checks, score 100.00/100.00, elapsed 6.83s)
 ==============================================================================
 === copilot_test.py (copilot_data.json) — 9-DIMENSION SCORE (Problem Statement §11) ===
   Facts & features        :   9/9   checks             -> 18.00 / 18
@@ -98,19 +98,19 @@ SUITE: copilot_test.py  (PASS, 83/83 checks, score 100.00/100.00, elapsed 5.15s)
   Validation              :   2/2   checks             ->  7.00 /  7
   Isolation               :   -/- (n/a)                ->  6.00 /  6
   TOTAL                   :                            -> 100.00 / 100.00
-  Max /decide latency: 0.305 s (limit 8.000 s)
+  Max /decide latency: 1.695 s (limit 8.000 s)
 STATUS: PASS
 
 
 ==============================================================================
 OVERALL SUMMARY
 ==============================================================================
-  test_1.py             : FAIL |  99/100 checks | score 98.20/100.00  | max_lat 1.802s | elapsed 9.53s
-  test_2.py             : PASS |  66/66  checks | score 100.00/100.00 | max_lat 1.741s | elapsed 5.82s
-  gemini_test_case.py   : FAIL |  46/47  checks | score 96.40/100.00  | max_lat 0.717s | elapsed 5.26s
-  gpt_test.py           : FAIL |  83/86  checks | score 97.74/100.00  | max_lat 0.301s | elapsed 7.37s
-  copilot_test.py       : PASS |  83/83  checks | score 100.00/100.00 | max_lat 0.305s | elapsed 5.15s
+  test_1.py             : FAIL |  99/100 checks | score 98.20/100.00  | max_lat 2.026s | elapsed 9.80s
+  test_2.py             : PASS |  66/66  checks | score 100.00/100.00 | max_lat 1.736s | elapsed 6.03s
+  gemini_test_case.py   : FAIL |  46/47  checks | score 96.40/100.00  | max_lat 1.727s | elapsed 6.06s
+  gpt_test.py           : FAIL |  83/86  checks | score 97.74/100.00  | max_lat 2.041s | elapsed 11.03s
+  copilot_test.py       : PASS |  83/83  checks | score 100.00/100.00 | max_lat 1.695s | elapsed 6.83s
   TOTAL CHECKS PASSED: 377/382
-  OVERALL MAX LATENCY: 1.802 s (limit 8.000 s)
+  OVERALL MAX LATENCY: 2.041 s (limit 8.000 s)
   OVERALL STATUS     : FAIL
 ==============================================================================
