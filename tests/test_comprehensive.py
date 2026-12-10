@@ -528,3 +528,55 @@ def test_gemini_compiler_with_mock_api():
         })
         assert m_open.call_count == 1
         assert compiled2[0]["id"] == "R-G1-RENAMED"
+
+
+def test_gemini_hallucinated_keyword_recovery():
+    # Gemini returns misspelled f.agent_count_90m instead of f.agents_90m -> recovered via deterministic cross-check
+    fake_gemini_response = {
+        "candidates": [
+            {
+                "content": {
+                    "parts": [
+                        {
+                            "text": json.dumps({
+                                "rules": [
+                                    {
+                                        "id": "R-AG",
+                                        "when": {"fact": "f.agent_count_90m", "op": "gte", "value": 3},
+                                        "then": {"decision": "HOLD", "reason": "MULE_ACTIVITY", "freeze": False},
+                                        "stop": False,
+                                    }
+                                ]
+                            })
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+
+    class _MockResp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return json.dumps(fake_gemini_response).encode("utf-8")
+
+    comp = RuleCompiler(api_key="test-key")
+    with patch("urllib.request.urlopen", return_value=_MockResp()):
+        compiled = comp.compile_ruleset({
+            "version": "V1",
+            "default": {"decision": "APPROVE", "reason": "NONE"},
+            "rules": [
+                {
+                    "id": "R-AG",
+                    "priority": 10,
+                    "enabled": True,
+                    "text": "If the number of different agent IDs among the earlier MFS cash-outs of the same account in the 90 minutes before this one, counting this cash-out too when it qualifies, is 3 or more, hold it for the analysts as mule activity, and keep checking the rest.",
+                }
+            ],
+        })
+        assert compiled[0]["when"] == {"fact": "f.agents_90m", "op": "gte", "value": 3}

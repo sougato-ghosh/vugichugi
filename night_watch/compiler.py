@@ -836,6 +836,21 @@ class CompilationError(Exception):
     pass
 
 
+def _collect_ast_facts(cond: dict[str, Any]) -> set[str]:
+    out: set[str] = set()
+    if "fact" in cond:
+        out.add(cond["fact"])
+    elif "all" in cond:
+        for c in cond["all"]:
+            out |= _collect_ast_facts(c)
+    elif "any" in cond:
+        for c in cond["any"]:
+            out |= _collect_ast_facts(c)
+    elif "not" in cond:
+        out |= _collect_ast_facts(cond["not"])
+    return out
+
+
 class RuleCompiler:
     def __init__(
         self,
@@ -907,14 +922,23 @@ class RuleCompiler:
                         if validated is not None:
                             by_id[rid] = validated
 
-        # Fallback to deterministic compiler for any missing/invalid rule (or when offline)
+        # Cross-check Gemini AST against deterministic §1.7 parser; fall back cleanly on hallucinated/dropped keywords
         compiled_list: list[dict[str, Any]] = []
         for r in rules:
             rid = r["id"]
-            if rid in by_id:
-                compiled_list.append(by_id[rid])
-                continue
             det = compile_rule_deterministic(r)
+            if rid in by_id:
+                gem = by_id[rid]
+                if det is not None:
+                    det_facts = _collect_ast_facts(det["when"])
+                    gem_facts = _collect_ast_facts(gem["when"])
+                    det_all_known = all(f in ALL_KNOWN_KEYWORDS for f in det_facts)
+                    gem_has_unknown = any(f not in ALL_KNOWN_KEYWORDS for f in gem_facts)
+                    if det_all_known and (gem_has_unknown or bool(det_facts - gem_facts)):
+                        compiled_list.append(det)
+                        continue
+                compiled_list.append(gem)
+                continue
             if det is None:
                 raise CompilationError(f"Failed to compile rule {rid}")
             compiled_list.append(det)
@@ -943,7 +967,8 @@ class RuleCompiler:
                 "responseMimeType": "application/json",
             }
             if "2.5" in model_name:
-                gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+                budget = 0 if "lite" in model_name else 512
+                gen_cfg["thinkingConfig"] = {"thinkingBudget": budget}
             body = {
                 "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
                 "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
