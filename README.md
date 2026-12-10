@@ -1,0 +1,31 @@
+# Night Watch — Real-Time Fraud Rule Engine
+
+Byte City AI Hackathon (RUET CSE Fest 2K27 — Mission 01) solution in pure Python standard library.
+
+## Architecture
+
+- **`night_watch/server.py` / `main.py`**: Multi-threaded HTTP/1.1 service (`ThreadingHTTPServer`) exposing `GET /health` and `POST /decide`. Zero external runtime dependencies.
+- **`night_watch/compiler.py`**: Gemini-first natural-English rule compiler (`GEMINI_API_KEY`, default `gemini-2.5-flash`) using structured JSON output, AST validation, thread-safe rule-text caching, and a deterministic §1.7 parser fallback.
+- **`night_watch/session.py`**: Per-session isolated state (`threading.Condition`), out-of-order `seq` buffering with `gap_timeout_ms` (1500 ms), `STALE_SEQ` / `PAYLOAD_MISMATCH` handling, idempotency cache, and strict sequential money/history processing.
+- **`night_watch/engine.py` & `night_watch/keywords.py`**: Full Keyword Table (15 event types, 36 `event.*` fields, 8 built-in facts, 49 `f.*` windowed/latest features), strict JSON type semantics, NFC+lower `contains_any`, and the 7-step bank decision pipeline (money-in, freeze, funds, rules, Dhaka hourly hold capacity, freeze action, balance & hold ledger, analyst verdicts).
+
+## Running Locally
+
+```bash
+export GEMINI_API_KEY="your-key"
+export PORT=8000
+python3 main.py
+```
+
+If `GEMINI_API_KEY` is omitted, the engine automatically uses the built-in deterministic §1.7 compiler.
+
+## Running Tests
+
+```bash
+python3 -m pytest -v tests/
+```
+
+## Deployment
+
+- **Docker**: `docker build -t night-watch . && docker run -p 8000:8000 -e GEMINI_API_KEY=... night-watch`
+- **Render / Railway / Fly.io**: Uses `Procfile` (`web: python3 main.py`) or `Dockerfile`; set `GEMINI_API_KEY` (and optional `GEMINI_MODEL`) in environment variables.

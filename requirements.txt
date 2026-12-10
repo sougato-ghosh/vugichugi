@@ -1,0 +1,4 @@
+# Zero external runtime dependencies (pure Python 3.12 standard library).
+# Optional for running tests:
+# pytest>=7.4
+# requests>=2.31
