@@ -1,25 +1,57 @@
 import concurrent.futures
 import json
+import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
+from pathlib import Path
 
-BASE_URL = "http://127.0.0.1:8000"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scoring import GraderScoreboard
+
+BASE_URL = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://127.0.0.1:8000"
+if not BASE_URL.startswith(("http://", "https://")):
+    BASE_URL = "http://" + BASE_URL
+_SB = GraderScoreboard("gemini_test_case.py")
+SID = f"S-901-{uuid.uuid4().hex[:6]}"
+
+
+def _infer_dim(label: str) -> str:
+    l = label.lower()
+    if "health" in l or "unknown session" in l or "negative amount" in l:
+        return "Validation"
+    if "idempotent" in l or "mismatch" in l:
+        return "Idempotency"
+    if "stale" in l:
+        return "Out-of-order handling"
+    if any(k in l for k in ("confirmed_fraud", "cp_senders", "small_card", "card feature")):
+        return "Facts & features"
+    if any(k in l for k in ("balance", "capacity", "freeze", "frozen", "salary credit", "hold release")):
+        return "Ledger"
+    if "session end" in l or "seq 1 " in l or "seq 2 " in l or "seq 5 " in l:
+        return "Isolation"
+    return "Rule engine"
 
 
 def request(method: str, path: str, payload: dict | None = None) -> tuple[int, dict]:
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     headers = {"Content-Type": "application/json"} if payload is not None else {}
     req = urllib.request.Request(f"{BASE_URL}{path}", data=data, headers=headers, method=method)
+    t0 = time.monotonic()
     try:
         with urllib.request.urlopen(req, timeout=8) as resp:
+            if path == "/decide":
+                _SB.record_latency(time.monotonic() - t0)
             return resp.status, json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
+        if path == "/decide":
+            _SB.record_latency(time.monotonic() - t0)
         return e.code, json.loads(e.read().decode("utf-8"))
 
 
 def assert_eq(actual, expected, label: str):
-    assert actual == expected, f"[{label}] expected {expected!r}, got {actual!r}"
+    _SB.check(_infer_dim(label), label, actual, expected)
 
 
 def run_test():
@@ -27,7 +59,6 @@ def run_test():
     status, body = request("GET", "/health")
     assert_eq(status, 200, "health status")
     assert_eq(body, {"status": "ok"}, "health body")
-    print("0. GET /health -> 200 OK")
 
     customer_elderly = {
         "id": "C-201",
@@ -54,7 +85,7 @@ def run_test():
         "POST",
         "/decide",
         {
-            "session_id": "S-901",
+            "session_id": SID,
             "seq": 1,
             "ts": "2026-12-10T22:00:00+06:00",
             "received_at": "2026-12-10T22:00:00+06:00",
@@ -103,7 +134,6 @@ def run_test():
     )
     assert_eq(status, 200, "seq 1 status")
     assert_eq(body["decision"], "ACK", "seq 1 decision")
-    print("1. seq=1 SESSION_START -> ACK (Rules compiled)")
 
     # 2. Validation Errors (must NOT consume seq=2!)
     status, body = request(
@@ -124,7 +154,7 @@ def run_test():
         "POST",
         "/decide",
         {
-            "session_id": "S-901",
+            "session_id": SID,
             "seq": 2,
             "ts": "2026-12-10T22:01:00+06:00",
             "received_at": "2026-12-10T22:01:00+06:00",
@@ -137,14 +167,13 @@ def run_test():
         },
     )
     assert_eq((status, body), (400, {"error": "INVALID_FIELD"}), "negative amount")
-    print("2. Validation checks (400 UNKNOWN_SESSION, 400 INVALID_FIELD without consuming seq=2) -> OK")
 
     # 3. Valid seq=2 (BENEFICIARY_ADD)
     status, body = request(
         "POST",
         "/decide",
         {
-            "session_id": "S-901",
+            "session_id": SID,
             "seq": 2,
             "ts": "2026-12-10T22:05:00+06:00",
             "received_at": "2026-12-10T22:05:01+06:00",
@@ -155,14 +184,13 @@ def run_test():
     )
     assert_eq(status, 200, "seq 2 status")
     assert_eq(body["decision"], "ACK", "seq 2 decision")
-    print("3. seq=2 BENEFICIARY_ADD -> ACK")
 
     # 4. Out-of-order wave: send seq=4 BEFORE seq=3!
     # seq=3 triggers R-SCAM-01 -> HOLD (uses the 1 hold slot for hour 22, reserves 35000 -> balance_after=65000)
     # seq=4 also matches R-SCAM-01 -> HOLD, but capacity is exceeded -> HOLD_CAPACITY_EXCEEDED -> APPROVE!
     # seq=4 is INTERNAL to A-202 for 40000 -> A-201 drops to 25000, A-202 rises from 5000 to 45000.
     event_3 = {
-        "session_id": "S-901",
+        "session_id": SID,
         "seq": 3,
         "ts": "2026-12-10T22:10:00+06:00",
         "received_at": "2026-12-10T22:10:05+06:00",
@@ -182,7 +210,7 @@ def run_test():
         "memo": "urgent CUSTOMS clearance",
     }
     event_4 = {
-        "session_id": "S-901",
+        "session_id": SID,
         "seq": 4,
         "ts": "2026-12-10T22:15:00+06:00",
         "received_at": "2026-12-10T22:15:01+06:00",
@@ -223,7 +251,6 @@ def run_test():
     assert_eq(res4["reason_codes"], ["HOLD_CAPACITY_EXCEEDED"], "seq 4 reason")
     assert_eq(res4["matched_rules"], ["R-SCAM-01"], "seq 4 matched")
     assert_eq(res4["balance_after"], 25000, "seq 4 balance_after")
-    print("4. Out-of-order [4, 3] + Hold Capacity Overflow + INTERNAL Transfer -> OK")
 
     # 5. Idempotency & PAYLOAD_MISMATCH on seq=3
     st3_dup, res3_dup = request("POST", "/decide", event_3)
@@ -232,7 +259,6 @@ def run_test():
     bad_3 = dict(event_3, amount=35001)
     st3_bad, res3_bad = request("POST", "/decide", bad_3)
     assert_eq((st3_bad, res3_bad), (409, {"error": "PAYLOAD_MISMATCH"}), "seq 3 payload mismatch")
-    print("5. Idempotency (exact cached reply) & 409 PAYLOAD_MISMATCH -> OK")
 
     # 6. seq=5 ANALYST_VERDICT (FRAUD on ref_seq=3)
     # Releases 35000 hold on A-201 (25000 -> 60000) and marks X-500 confirmed_fraud=True
@@ -240,7 +266,7 @@ def run_test():
         "POST",
         "/decide",
         {
-            "session_id": "S-901",
+            "session_id": SID,
             "seq": 5,
             "ts": "2026-12-10T22:20:00+06:00",
             "received_at": "2026-12-10T22:20:00+06:00",
@@ -257,7 +283,7 @@ def run_test():
         "POST",
         "/decide",
         {
-            "session_id": "S-901",
+            "session_id": SID,
             "seq": 6,
             "ts": "2026-12-10T22:25:00+06:00",
             "received_at": "2026-12-10T22:25:00+06:00",
@@ -282,7 +308,6 @@ def run_test():
     assert_eq(body["matched_rules"], ["R-MULE-01"], "seq 6 matched")
     assert_eq(body["balance_after"], 60000, "seq 6 released hold reflected in balance")
     assert_eq(body["facts"]["counterparty.confirmed_fraud"], True, "seq 6 confirmed_fraud")
-    print("6. seq=5 ANALYST_VERDICT (FRAUD) + seq=6 Hold Release & confirmed_fraud -> OK")
 
     # 8. Gap timeout (drop seq=7, send seq=8 CARD_TXN on A-202) + late seq=7 -> 409 STALE_SEQ
     # A-202 has 5000 + 40000 (from seq=4 internal transfer) = 45000. Spending 50 -> 44950.
@@ -290,7 +315,7 @@ def run_test():
         "POST",
         "/decide",
         {
-            "session_id": "S-901",
+            "session_id": SID,
             "seq": 8,
             "ts": "2026-12-10T22:30:00+06:00",
             "received_at": "2026-12-10T22:30:00+06:00",
@@ -311,7 +336,7 @@ def run_test():
         "POST",
         "/decide",
         {
-            "session_id": "S-901",
+            "session_id": SID,
             "seq": 7,
             "ts": "2026-12-10T22:28:00+06:00",
             "received_at": "2026-12-10T22:31:00+06:00",
@@ -320,14 +345,13 @@ def run_test():
         },
     )
     assert_eq((status, body), (409, {"error": "STALE_SEQ"}), "late seq 7 stale")
-    print("7. Gap Timeout (seq=7 dropped) + seq=8 A-202 balance + 409 STALE_SEQ -> OK")
 
     # 9. Card testing + Account Freeze (seq=9 small POS txn, seq=10 ONLINE txn -> DECLINE + FREEZE)
     status, body = request(
         "POST",
         "/decide",
         {
-            "session_id": "S-901",
+            "session_id": SID,
             "seq": 9,
             "ts": "2026-12-10T22:32:00+06:00",
             "received_at": "2026-12-10T22:32:00+06:00",
@@ -347,7 +371,7 @@ def run_test():
         "POST",
         "/decide",
         {
-            "session_id": "S-901",
+            "session_id": SID,
             "seq": 10,
             "ts": "2026-12-10T22:35:00+06:00",
             "received_at": "2026-12-10T22:35:00+06:00",
@@ -370,7 +394,7 @@ def run_test():
         "POST",
         "/decide",
         {
-            "session_id": "S-901",
+            "session_id": SID,
             "seq": 11,
             "ts": "2026-12-10T22:36:00+06:00",
             "received_at": "2026-12-10T22:36:00+06:00",
@@ -390,7 +414,7 @@ def run_test():
         "POST",
         "/decide",
         {
-            "session_id": "S-901",
+            "session_id": SID,
             "seq": 12,
             "ts": "2026-12-10T22:37:00+06:00",
             "received_at": "2026-12-10T22:37:00+06:00",
@@ -409,7 +433,7 @@ def run_test():
         "POST",
         "/decide",
         {
-            "session_id": "S-901",
+            "session_id": SID,
             "seq": 13,
             "ts": "2026-12-10T22:40:00+06:00",
             "received_at": "2026-12-10T22:40:00+06:00",
@@ -417,9 +441,10 @@ def run_test():
         },
     )
     assert_eq((status, body["decision"]), (200, "ACK"), "seq 13 session end")
-    print("8. Card Testing Freeze + ACCOUNT_FROZEN + SALARY_CREDIT on Frozen Account + SESSION_END -> OK")
-    print("\nALL CUSTOM ADVERSARIAL CHECKS PASSED!")
+    # Taka saved on fraud txns: seq 3 (35000 HOLD), seq 6 (1000 DECLINE), seq 10 (25000 DECLINE)
+    _SB.add_taka_night(fraud_held_or_declined=35000 + 1000 + 25000, legit_held_or_declined=0, ref_saved=61000.0)
+    return _SB.print_report()
 
 
 if __name__ == "__main__":
-    run_test()
+    raise SystemExit(run_test())

@@ -45,24 +45,29 @@ python3 -m pytest -v tests/test_features_and_rules.py
 
 ### Live Server Tests (start `python3 main.py` first)
 
+Run ALL live-server test suites at once against any URL/IP and save full results & failure details to `test2res.txt`:
+```bash
+python3 scripts/run_all_tests.py http://127.0.0.1:8000
+```
+
 Health check:
 ```bash
 curl -i http://127.0.0.1:8000/health
 ```
 
-Grader simulation (100-mark rubric across 3 concurrent nights):
+Grader simulation (100-mark §11 rubric across 3 concurrent nights):
 ```bash
-python3 scripts/simulate_grader.py http://127.0.0.1:8000
+python3 scripts/test_2.py http://127.0.0.1:8000
 ```
 
 Adversarial challenge suite (5-level nesting, 64-bit ints, 30-req rush, consecutive drops, isolation):
 ```bash
-python3 scripts/challenge_server.py http://127.0.0.1:8000
+python3 scripts/test_1.py http://127.0.0.1:8000
 ```
 
 Custom end-to-end adversarial test (card testing, freeze, analyst verdicts, capacity overflow):
 ```bash
-python3 scripts/third_test.py
+python3 scripts/gemini_test_case.py http://127.0.0.1:8000
 ```
 
 Deep integration stress replay (`gpt_data.json` with OOO wave, rules update, freeze & idempotency):

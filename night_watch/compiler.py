@@ -563,7 +563,7 @@ def _identify_fact(clause_lower: str) -> str:
         return "event.customer.last_active_days"
     if "average monthly outgoing" in clause_lower:
         return "event.customer.avg_monthly_out"
-    if "usual city" in clause_lower or "home city" in clause_lower:
+    if "usual city" in clause_lower or "home city" in clause_lower or "usual district" in clause_lower or "home district" in clause_lower:
         return "event.customer.home_geo"
     if "rail" in clause_lower or "sent by rtgs" in clause_lower or "sent by npsb" in clause_lower or "sent by beftn" in clause_lower or "internal transfer" in clause_lower:
         return "event.rail"
@@ -583,18 +583,46 @@ def _identify_fact(clause_lower: str) -> str:
         return "event.entry_mode"
     if "country" in clause_lower and "remittance" in clause_lower:
         return "event.source_country"
+    if "salary" in clause_lower and "paid" in clause_lower:
+        return "event.source"
+    if "date" in clause_lower and "first paid" in clause_lower:
+        return "event.counterparty.first_seen"
+    if "beneficiary" in clause_lower or "saved payee" in clause_lower:
+        if "bank" in clause_lower:
+            return "event.beneficiary.bank"
+        if "name" in clause_lower:
+            return "event.beneficiary.name"
+        return "event.beneficiary.account_id"
     if "payee" in clause_lower:
         if "bank" in clause_lower:
             return "event.counterparty.bank"
         if "name" in clause_lower:
             return "event.counterparty.name"
         return "event.counterparty.account_id"
+    if "login worked" in clause_lower or "login succeeded" in clause_lower:
+        return "event.success"
+    if "old device" in clause_lower or "device before" in clause_lower:
+        return "event.old_device_id"
+    if "new device" in clause_lower or "device after" in clause_lower:
+        return "event.new_device_id"
+    if "card" in clause_lower and ("used" in clause_lower or "id" in clause_lower):
+        return "event.card_id"
+    if "agent" in clause_lower:
+        return "event.agent_id"
+    if "verdict" in clause_lower:
+        return "event.verdict"
+    if "ref_seq" in clause_lower or "earlier event" in clause_lower:
+        return "event.ref_seq"
     if "city" in clause_lower or "district" in clause_lower or "place" in clause_lower:
         return "event.geo"
     if "device" in clause_lower:
         return "event.device_id"
     if "method" in clause_lower:
         return "event.method"
+    if "customer" in clause_lower and "id" in clause_lower:
+        return "event.customer.id"
+    if "account" in clause_lower and "id" in clause_lower:
+        return "event.account_id"
     if "transfer" in clause_lower or "cash-out" in clause_lower or "card payment" in clause_lower or "bill payment" in clause_lower:
         return "event.type"
 

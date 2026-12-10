@@ -12,57 +12,12 @@ from typing import Any
 
 import requests
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scoring import GraderScoreboard
+
 NIGHT_0_PATH = Path(__file__).resolve().parent.parent / "problem_set" / "Night_Watch_Night_0.json"
 
-WEIGHTS = {
-    "Facts & features": 18,
-    "Rule engine": 14,
-    "Concurrency": 12,
-    "Out-of-order handling": 12,
-    "Consequences (Taka)": 12,
-    "Ledger": 10,
-    "Idempotency": 9,
-    "Validation": 7,
-    "Isolation": 6,
-}
-
-
-class ScoreBoard:
-    def __init__(self) -> None:
-        self.passed = {k: 0 for k in WEIGHTS}
-        self.total = {k: 0 for k in WEIGHTS}
-        self.failures: list[str] = []
-        self.max_latency_s = 0.0
-
-    def check(self, dim: str, label: str, actual: Any, expected: Any) -> None:
-        self.total[dim] += 1
-        if actual == expected:
-            self.passed[dim] += 1
-        else:
-            self.failures.append(f"[{dim}] {label}: got {actual!r}, expected {expected!r}")
-
-    def record_latency(self, dt: float) -> None:
-        if dt > self.max_latency_s:
-            self.max_latency_s = dt
-
-    def report(self) -> int:
-        print("\n=== NIGHT WATCH GRADER SIMULATION REPORT ===")
-        total_marks = 0.0
-        for dim, weight in WEIGHTS.items():
-            t = self.total[dim]
-            p = self.passed[dim]
-            m = (weight * p / t) if t > 0 else weight
-            total_marks += m
-            print(f"  {dim:24s}: {p:3d}/{t:<3d} checks  ->  {m:5.2f} / {weight}")
-        print(f"  {'TOTAL':24s}: {total_marks:6.2f} / 100.00")
-        print(f"  Max HTTP /decide latency: {self.max_latency_s:.3f} s (limit 8.000 s)")
-        if self.failures:
-            print(f"\nFAILURES ({len(self.failures)}):")
-            for f in self.failures[:25]:
-                print("  -", f)
-            return 1
-        print("\nALL CHECKS PASSED!")
-        return 0
+ScoreBoard = GraderScoreboard
 
 
 def post_event(base_url: str, payload: Any, sb: ScoreBoard, raw_bytes: bytes | None = None) -> tuple[int, dict, float]:
@@ -408,7 +363,7 @@ def main() -> int:
         print("ERROR: /health did not return 200 {\"status\":\"ok\"}")
         return 1
 
-    sb = ScoreBoard()
+    sb = ScoreBoard("test_2.py (Grader Simulation)")
     run_id = uuid.uuid4().hex[:6]
 
     # Run all three nights concurrently, just like the real grader!
@@ -420,7 +375,7 @@ def main() -> int:
         fa.result()
         fb.result()
 
-    return sb.report()
+    return sb.print_report()
 
 
 if __name__ == "__main__":

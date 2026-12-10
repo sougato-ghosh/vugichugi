@@ -4,3 +4,5 @@ __pycache__/
 .env
 .venv/
 venv/
+test2res.txt
+text2res.txt

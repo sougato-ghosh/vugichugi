@@ -13,36 +13,45 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
+from pathlib import Path
+
 import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scoring import GraderScoreboard
+
+
+def _infer_dim(label: str) -> str:
+    l = label.lower()
+    if "latency" in l or "rush" in l:
+        return "Concurrency"
+    if "invalid_field" in l or "malformed" in l or "unknown" in l and "fact" not in l and "win" not in l:
+        return "Validation"
+    if "dup" in l or "mismatch" in l:
+        return "Idempotency"
+    if "drop" in l or "stale" in l or "ooo" in l:
+        return "Out-of-order handling"
+    if "isolation" in l or l.endswith("start"):
+        return "Isolation"
+    if any(k in l for k in ("f.", "fact", "pct_of_avg", "first_seen", "mins_since")):
+        return "Facts & features"
+    if any(k in l for k in ("balance", "freeze", "verdict", "frozen", "hold_capacity")):
+        return "Ledger"
+    return "Rule engine"
 
 
 class Checker:
     def __init__(self) -> None:
-        self.passed = 0
-        self.failed = 0
-        self.errors: list[str] = []
-        self.max_lat = 0.0
+        self.sb = GraderScoreboard("test_1.py (Adversarial Challenge)")
 
     def eq(self, label: str, actual: Any, expected: Any) -> None:
-        if actual == expected and type(actual) is type(expected):
-            self.passed += 1
-        elif isinstance(actual, (list, dict)) and actual == expected:
-            # Recursive strict bool-vs-int check
-            if json.dumps(actual, sort_keys=True) == json.dumps(expected, sort_keys=True):
-                self.passed += 1
-                return
-            self.failed += 1
-            self.errors.append(f"{label}: type mismatch {actual!r} != {expected!r}")
-        else:
-            self.failed += 1
-            self.errors.append(f"{label}: got {actual!r}, expected {expected!r}")
+        self.sb.check(_infer_dim(label), label, actual, expected)
 
     def true(self, label: str, cond: bool) -> None:
-        if cond:
-            self.passed += 1
-        else:
-            self.failed += 1
-            self.errors.append(f"{label}: condition was False")
+        self.sb.check(_infer_dim(label), label, bool(cond), True)
+
+    def record_latency(self, dt: float) -> None:
+        self.sb.record_latency(dt)
 
 
 def send(base_url: str, ev: Any, ck: Checker, raw: bytes | None = None) -> tuple[int, dict, float]:
@@ -57,8 +66,7 @@ def send(base_url: str, ev: Any, ck: Checker, raw: bytes | None = None) -> tuple
     else:
         r = requests.post(f"{base_url}/decide", json=ev, timeout=8.5)
     dt = time.monotonic() - t0
-    if dt > ck.max_lat:
-        ck.max_lat = dt
+    ck.record_latency(dt)
     ck.true(f"latency < 8s ({dt:.2f}s)", dt < 8.0)
     return r.status_code, r.json(), dt
 
@@ -422,16 +430,7 @@ def main() -> int:
         f1.result()
         f2.result()
 
-    print(f"\n=== CHALLENGE REPORT ===")
-    print(f"  Checks passed: {ck.passed}/{ck.passed + ck.failed}")
-    print(f"  Max latency  : {ck.max_lat:.3f} s (limit 8.000 s)")
-    if ck.errors:
-        print(f"  FAILURES ({len(ck.errors)}):")
-        for e in ck.errors[:20]:
-            print("   -", e)
-        return 1
-    print("  ALL ADVERSARIAL CHECKS PASSED!")
-    return 0
+    return ck.sb.print_report()
 
 
 if __name__ == "__main__":
