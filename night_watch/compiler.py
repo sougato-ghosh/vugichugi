@@ -620,6 +620,9 @@ def _parse_leaf(clause: str, quotes: list[str]) -> dict[str, Any]:
         for seg in ("ELDERLY", "SALARIED", "STUDENT", "BUSINESS", "GENERAL"):
             if seg.lower() in cl:
                 return {"fact": "event.customer.segment", "op": "eq", "value": seg}
+    m_seg = re.search(r"\bsegment\s+(STUDENT|SALARIED|BUSINESS|ELDERLY|EXPAT_FAMILY|GENERAL)\b", c, re.I)
+    if m_seg:
+        return {"fact": "event.customer.segment", "op": "eq", "value": m_seg.group(1).upper()}
     if "sent by " in cl:
         for r in ("RTGS", "NPSB", "BEFTN", "INTERNAL"):
             if r.lower() in cl:
@@ -700,27 +703,51 @@ def _parse_condition(cond_str: str, quotes: list[str]) -> dict[str, Any]:
     if m_not:
         return {"not": _parse_condition(m_not.group(1), quotes)}
 
-    # "three things come together: ..." / "all of these: ..."
-    m_all_colon = re.match(r"^(?:all\s+of\s+these|(?:\w+)\s+things(?:\s+come\s+together)?)\s*:\s*(.+)$", s, re.I)
+    # "three things come together: ..." / "all of these (are met): ..."
+    def _split_list_body(body_str: str, conj: str) -> list[str]:
+        if ";" in body_str:
+            return _split_top_level(body_str, rf";\s*(?:{conj}\s+)?")
+        # Protect trailing value-list clauses like "contains any of these, ignoring case: X, Y, Z" or "is one of these: X, Y"
+        items: list[str] = []
+        depth = 0
+        in_val_list = False
+        last = 0
+        i = 0
+        while i < len(body_str):
+            ch = body_str[i]
+            if ch == "(":
+                depth += 1
+            elif ch == ")" and depth > 0:
+                depth -= 1
+            elif depth == 0:
+                if re.match(r"(?:contains\s+any\s+of\s+these,\s*ignoring\s+case\s*:|is\s+(?:one|none)\s+of(?:\s+these)?\s*:)", body_str[i:], re.I):
+                    in_val_list = True
+                if not in_val_list:
+                    m_sep = re.match(rf",\s*(?:{conj}\s+)?", body_str[i:], re.I)
+                    if m_sep:
+                        items.append(body_str[last:i].strip())
+                        i += m_sep.end()
+                        last = i
+                        continue
+            i += 1
+        items.append(body_str[last:].strip())
+        items = [x for x in items if x]
+        if len(items) == 1:
+            return _split_top_level(body_str, rf"\s+{conj}\s+(?!(?:more|less)\b)")
+        return items
+
+    m_all_colon = re.match(
+        r"^(?:all\s+of\s+these(?:\s+are\s+met)?|(?:\w+)\s+things(?:\s+come\s+together)?)\s*:\s*(.+)$",
+        s,
+        re.I,
+    )
     if m_all_colon:
-        body = m_all_colon.group(1)
-        if ";" in body:
-            items = _split_top_level(body, r";\s*(?:and\s+)?")
-        elif "," in body:
-            items = _split_top_level(body, r",\s*(?:and\s+)?")
-        else:
-            items = _split_top_level(body, r"\s+and\s+")
+        items = _split_list_body(m_all_colon.group(1), "and")
         return {"all": [_parse_condition(x, quotes) for x in items]}
 
-    m_any_colon = re.match(r"^(?:any\s+(?:one\s+)?of\s+these)\s*:\s*(.+)$", s, re.I)
+    m_any_colon = re.match(r"^(?:any\s+(?:one\s+)?of\s+these(?:\s+are\s+met)?)\s*:\s*(.+)$", s, re.I)
     if m_any_colon:
-        body = m_any_colon.group(1)
-        if ";" in body:
-            items = _split_top_level(body, r";\s*(?:or\s+)?")
-        elif "," in body:
-            items = _split_top_level(body, r",\s*(?:or\s+)?")
-        else:
-            items = _split_top_level(body, r"\s+or\s+(?!(?:more|less)\b)")
+        items = _split_list_body(m_any_colon.group(1), "or")
         return {"any": [_parse_condition(x, quotes) for x in items]}
 
     # Check top-level ", and (?:on top of both of those )?" / " and " vs "either ... or ..."
@@ -738,10 +765,14 @@ def _parse_condition(cond_str: str, quotes: list[str]) -> dict[str, Any]:
             return {"all": [_parse_condition(p, quotes) for p in parts]}
 
     # Split top-level ", and " (avoiding splitting inside "either ... or ...")
-    # First check if there is a top-level ", and "
     and_parts = _split_top_level(s, r",\s+and\s+(?:on\s+top\s+of\s+both\s+of\s+those\s+)?")
     if len(and_parts) > 1:
         return {"all": [_parse_condition(p, quotes) for p in and_parts]}
+
+    # Split top-level ", or "
+    or_parts = _split_top_level(s, r",\s+or\s+(?!(?:more|less)\b)")
+    if len(or_parts) > 1:
+        return {"any": [_parse_condition(p, quotes) for p in or_parts]}
 
     # If no ", and ", check " and " (only if no "either " in the phrase)
     if "either " not in sl:
