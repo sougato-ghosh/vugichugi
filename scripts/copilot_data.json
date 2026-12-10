@@ -1,0 +1,810 @@
+{
+  "name": "Night Watch hardest integrated adversarial case",
+  "base_url": "http://127.0.0.1:8000",
+  "endpoint": "/decide",
+  "deliveries": [
+    {
+      "label": "seq-1",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 1,
+        "type": "SESSION_START",
+        "ts": "2026-12-10T22:00:00+06:00",
+        "received_at": "2026-12-10T22:00:00+06:00",
+        "config": {
+          "night_start": "2026-12-10T22:00:00+06:00",
+          "night_end": "2026-12-11T04:00:00+06:00",
+          "hold_capacity_per_hour": 1,
+          "gap_timeout_ms": 1500,
+          "accounts": [
+            {
+              "account_id": "A-901",
+              "customer_id": "C-901",
+              "balance": 100000
+            },
+            {
+              "account_id": "A-902",
+              "customer_id": "C-902",
+              "balance": 80000
+            },
+            {
+              "account_id": "A-903",
+              "customer_id": "C-903",
+              "balance": 50000
+            }
+          ],
+          "rules": {
+            "version": "HARD-R1",
+            "default": {
+              "decision": "APPROVE",
+              "reason": "NONE"
+            },
+            "rules": [
+              {
+                "id": "R-CARD",
+                "priority": 10,
+                "enabled": true,
+                "text": "If the number of earlier card payments on this same card in the 5 minutes before this event is 2 or more, and the amount is 100 Taka or less, then hold it for the analysts as card testing, and keep checking the rest."
+              },
+              {
+                "id": "R-DORM",
+                "priority": 20,
+                "enabled": true,
+                "text": "If the customer was last active 365 days ago or more, and the amount is 10000 Taka or more, then decline it as a dormant reactivation, freeze the account, and don't check any further rules."
+              }
+            ]
+          }
+        }
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "ACK"
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "out-of-order seq 3",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 3,
+        "type": "CARD_TXN",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "customer": {
+          "id": "C-901",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 1800,
+          "last_active_days": 2,
+          "avg_monthly_out": 50000,
+          "home_geo": "Rajshahi"
+        },
+        "account_id": "A-901",
+        "amount": 60,
+        "card_id": "CARD-9",
+        "merchant": {
+          "id": "M-3",
+          "category": "GAMING",
+          "country": "BD"
+        },
+        "entry_mode": "ONLINE"
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "APPROVE",
+        "balance_after": 99890,
+        "facts": {
+          "f.card_cnt_5m": 1
+        }
+      },
+      "delay_ms": 0,
+      "parallel_group": "g1"
+    },
+    {
+      "label": "out-of-order seq 2",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 2,
+        "type": "CARD_TXN",
+        "ts": "2026-12-10T22:01:00+06:00",
+        "received_at": "2026-12-10T22:01:00+06:00",
+        "customer": {
+          "id": "C-901",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 1800,
+          "last_active_days": 2,
+          "avg_monthly_out": 50000,
+          "home_geo": "Rajshahi"
+        },
+        "account_id": "A-901",
+        "amount": 50,
+        "card_id": "CARD-9",
+        "merchant": {
+          "id": "M-2",
+          "category": "GAMING",
+          "country": "BD"
+        },
+        "entry_mode": "ONLINE"
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "APPROVE",
+        "balance_after": 99950,
+        "facts": {
+          "f.card_cnt_5m": 0
+        }
+      },
+      "delay_ms": 50,
+      "parallel_group": "g1"
+    },
+    {
+      "label": "exact duplicate seq 3",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 3,
+        "type": "CARD_TXN",
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:00+06:00",
+        "customer": {
+          "id": "C-901",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 1800,
+          "last_active_days": 2,
+          "avg_monthly_out": 50000,
+          "home_geo": "Rajshahi"
+        },
+        "account_id": "A-901",
+        "amount": 60,
+        "card_id": "CARD-9",
+        "merchant": {
+          "id": "M-3",
+          "category": "GAMING",
+          "country": "BD"
+        },
+        "entry_mode": "ONLINE"
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "APPROVE",
+        "balance_after": 99890,
+        "facts": {
+          "f.card_cnt_5m": 1
+        }
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "seq-4",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 4,
+        "type": "CARD_TXN",
+        "ts": "2026-12-10T22:03:00+06:00",
+        "received_at": "2026-12-10T22:03:00+06:00",
+        "customer": {
+          "id": "C-901",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 1800,
+          "last_active_days": 2,
+          "avg_monthly_out": 50000,
+          "home_geo": "Rajshahi"
+        },
+        "account_id": "A-901",
+        "amount": 70,
+        "card_id": "CARD-9",
+        "merchant": {
+          "id": "M-4",
+          "category": "GAMING",
+          "country": "BD"
+        },
+        "entry_mode": "ONLINE"
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "HOLD",
+        "reason_codes": [
+          "CARD_TESTING"
+        ],
+        "matched_rules": [
+          "R-CARD"
+        ],
+        "balance_after": 99820,
+        "facts": {
+          "f.card_cnt_5m": 2
+        }
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "seq-5",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 5,
+        "type": "CARD_TXN",
+        "ts": "2026-12-10T22:04:00+06:00",
+        "received_at": "2026-12-10T22:04:00+06:00",
+        "customer": {
+          "id": "C-901",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 1800,
+          "last_active_days": 2,
+          "avg_monthly_out": 50000,
+          "home_geo": "Rajshahi"
+        },
+        "account_id": "A-901",
+        "amount": 80,
+        "card_id": "CARD-9",
+        "merchant": {
+          "id": "M-5",
+          "category": "GAMING",
+          "country": "BD"
+        },
+        "entry_mode": "ONLINE"
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "APPROVE",
+        "reason_codes": [
+          "HOLD_CAPACITY_EXCEEDED"
+        ],
+        "matched_rules": [
+          "R-CARD"
+        ],
+        "balance_after": 99740,
+        "facts": {
+          "f.card_cnt_5m": 3
+        }
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "seq-6",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 6,
+        "type": "ANALYST_VERDICT",
+        "ts": "2026-12-10T22:05:00+06:00",
+        "received_at": "2026-12-10T22:05:00+06:00",
+        "ref_seq": 4,
+        "verdict": "LEGIT"
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "ACK"
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "seq-7",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 7,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:06:00+06:00",
+        "received_at": "2026-12-10T22:06:00+06:00",
+        "customer": {
+          "id": "C-903",
+          "segment": "ELDERLY",
+          "age_band": "60+",
+          "account_age_days": 5000,
+          "last_active_days": 400,
+          "avg_monthly_out": 10000,
+          "home_geo": "Khulna"
+        },
+        "account_id": "A-903",
+        "amount": 12000,
+        "rail": "NPSB",
+        "device_id": "D-903",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-DORM",
+          "bank": "Eastern Bank",
+          "name": "Dorm Target",
+          "first_seen": null
+        },
+        "memo": null
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "DECLINE",
+        "reason_codes": [
+          "DORMANT_REACTIVATION"
+        ],
+        "matched_rules": [
+          "R-DORM"
+        ],
+        "actions": [
+          {
+            "type": "FREEZE",
+            "account_id": "A-903"
+          }
+        ],
+        "balance_after": 50000
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "seq-8",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 8,
+        "type": "SALARY_CREDIT",
+        "ts": "2026-12-10T22:07:00+06:00",
+        "received_at": "2026-12-10T22:07:00+06:00",
+        "customer": {
+          "id": "C-903",
+          "segment": "ELDERLY",
+          "age_band": "60+",
+          "account_age_days": 5000,
+          "last_active_days": 400,
+          "avg_monthly_out": 10000,
+          "home_geo": "Khulna"
+        },
+        "account_id": "A-903",
+        "amount": 5000,
+        "source": "Pension Office"
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "APPROVE",
+        "balance_after": 55000
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "seq-9",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 9,
+        "type": "BILL_PAY",
+        "ts": "2026-12-10T22:08:00+06:00",
+        "received_at": "2026-12-10T22:08:00+06:00",
+        "customer": {
+          "id": "C-903",
+          "segment": "ELDERLY",
+          "age_band": "60+",
+          "account_age_days": 5000,
+          "last_active_days": 400,
+          "avg_monthly_out": 10000,
+          "home_geo": "Khulna"
+        },
+        "account_id": "A-903",
+        "amount": 1000,
+        "biller_category": "ELECTRICITY"
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "DECLINE",
+        "reason_codes": [
+          "ACCOUNT_FROZEN"
+        ],
+        "balance_after": 55000
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "seq-10",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 10,
+        "type": "SIM_SWAP",
+        "ts": "2026-12-10T22:09:00+06:00",
+        "received_at": "2026-12-10T22:09:00+06:00",
+        "customer": {
+          "id": "C-901",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 1800,
+          "last_active_days": 2,
+          "avg_monthly_out": 50000,
+          "home_geo": "Rajshahi"
+        }
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "ACK"
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "seq-11",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 11,
+        "type": "LOGIN",
+        "ts": "2026-12-10T22:10:00+06:00",
+        "received_at": "2026-12-10T22:10:00+06:00",
+        "customer": {
+          "id": "C-901",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 1800,
+          "last_active_days": 2,
+          "avg_monthly_out": 50000,
+          "home_geo": "Rajshahi"
+        },
+        "device_id": "D-NEW",
+        "geo": "Dhaka",
+        "success": false
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "ACK"
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "seq-12",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 12,
+        "type": "RULES_UPDATE",
+        "ts": "2026-12-10T22:11:00+06:00",
+        "received_at": "2026-12-10T22:11:00+06:00",
+        "rules": {
+          "version": "HARD-R2",
+          "default": {
+            "decision": "APPROVE",
+            "reason": "NONE"
+          },
+          "rules": [
+            {
+              "id": "R-MULE",
+              "priority": 5,
+              "enabled": true,
+              "text": "If the number of different sending accounts that have transferred to this same payee account in the 15 minutes before this event, including this event, is 2 or more, then decline it as mule activity, freeze the account, and don't check any further rules."
+            },
+            {
+              "id": "R-ATO",
+              "priority": 10,
+              "enabled": true,
+              "text": "If the customer's latest SIM swap was 60 minutes ago or less, and the number of failed logins by this customer in the 20 minutes before this event is 1 or more, then hold it for the analysts as an account takeover, and keep checking the rest."
+            },
+            {
+              "id": "R-MISS",
+              "priority": 99,
+              "enabled": true,
+              "text": "If the customer's risk score is missing or null, then approve it with no fraud reason, and keep checking the rest."
+            }
+          ]
+        }
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "ACK"
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "payload mismatch for stored seq 4",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 4,
+        "type": "CARD_TXN",
+        "ts": "2026-12-10T22:03:00+06:00",
+        "received_at": "2026-12-10T22:03:00+06:00",
+        "customer": {
+          "id": "C-901",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 1800,
+          "last_active_days": 2,
+          "avg_monthly_out": 50000,
+          "home_geo": "Rajshahi"
+        },
+        "account_id": "A-901",
+        "amount": 71,
+        "card_id": "CARD-9",
+        "merchant": {
+          "id": "M-4",
+          "category": "GAMING",
+          "country": "BD"
+        },
+        "entry_mode": "ONLINE"
+      },
+      "expected_status": 409,
+      "expected_subset": {
+        "error": "PAYLOAD_MISMATCH"
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "seq-13",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 13,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:13:00+06:00",
+        "received_at": "2026-12-10T22:13:00+06:00",
+        "customer": {
+          "id": "C-901",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 1800,
+          "last_active_days": 2,
+          "avg_monthly_out": 50000,
+          "home_geo": "Rajshahi"
+        },
+        "account_id": "A-901",
+        "amount": 10000,
+        "rail": "NPSB",
+        "device_id": "D-X",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-MULE",
+          "bank": "City Bank",
+          "name": "Target",
+          "first_seen": null
+        },
+        "memo": "urgent OTP"
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "APPROVE",
+        "reason_codes": [
+          "HOLD_CAPACITY_EXCEEDED"
+        ],
+        "matched_rules": [
+          "R-ATO",
+          "R-MISS"
+        ],
+        "balance_after": 89740,
+        "facts": {
+          "f.senders_15m": 1,
+          "f.mins_since_sim_swap": 4,
+          "f.failed_logins_20m": 1
+        }
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "seq-14",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 14,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:14:00+06:00",
+        "received_at": "2026-12-10T22:14:00+06:00",
+        "customer": {
+          "id": "C-902",
+          "segment": "BUSINESS",
+          "age_band": "36-45",
+          "account_age_days": 2600,
+          "last_active_days": 1,
+          "avg_monthly_out": 120000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-902",
+        "amount": 5000,
+        "rail": "NPSB",
+        "device_id": "D-X",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-MULE",
+          "bank": "City Bank",
+          "name": "Target",
+          "first_seen": null
+        },
+        "memo": "urgent OTP"
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "DECLINE",
+        "reason_codes": [
+          "MULE_ACTIVITY"
+        ],
+        "matched_rules": [
+          "R-MULE"
+        ],
+        "actions": [
+          {
+            "type": "FREEZE",
+            "account_id": "A-902"
+          }
+        ],
+        "balance_after": 80000,
+        "facts": {
+          "f.senders_15m": 2
+        }
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "seq-15",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 15,
+        "type": "ANALYST_VERDICT",
+        "ts": "2026-12-10T22:15:00+06:00",
+        "received_at": "2026-12-10T22:15:00+06:00",
+        "ref_seq": 13,
+        "verdict": "FRAUD"
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "ACK"
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "seq-16",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 16,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:16:00+06:00",
+        "received_at": "2026-12-10T22:16:00+06:00",
+        "customer": {
+          "id": "C-901",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 1800,
+          "last_active_days": 2,
+          "avg_monthly_out": 50000,
+          "home_geo": "Rajshahi"
+        },
+        "account_id": "A-901",
+        "amount": 2000,
+        "rail": "NPSB",
+        "device_id": "D-X",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-MULE",
+          "bank": "City Bank",
+          "name": "Target",
+          "first_seen": null
+        },
+        "memo": "urgent OTP"
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "DECLINE",
+        "reason_codes": [
+          "MULE_ACTIVITY"
+        ],
+        "matched_rules": [
+          "R-MULE"
+        ],
+        "actions": [
+          {
+            "type": "FREEZE",
+            "account_id": "A-901"
+          }
+        ],
+        "balance_after": 89740
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "seq-17",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 17,
+        "type": "REMITTANCE_IN",
+        "ts": "2026-12-10T22:17:00+06:00",
+        "received_at": "2026-12-10T22:17:00+06:00",
+        "customer": {
+          "id": "C-902",
+          "segment": "BUSINESS",
+          "age_band": "36-45",
+          "account_age_days": 2600,
+          "last_active_days": 1,
+          "avg_monthly_out": 120000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-902",
+        "amount": 3000,
+        "source_country": "AE"
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "APPROVE",
+        "balance_after": 83000
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "seq-18",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 18,
+        "type": "TRANSFER",
+        "ts": "2026-12-10T22:18:00+06:00",
+        "received_at": "2026-12-10T22:18:00+06:00",
+        "customer": {
+          "id": "C-902",
+          "segment": "BUSINESS",
+          "age_band": "36-45",
+          "account_age_days": 2600,
+          "last_active_days": 1,
+          "avg_monthly_out": 120000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-902",
+        "amount": 90000,
+        "rail": "NPSB",
+        "device_id": "D-X",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-OTHER",
+          "bank": "City Bank",
+          "name": "Target",
+          "first_seen": null
+        },
+        "memo": "urgent OTP"
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "DECLINE",
+        "reason_codes": [
+          "ACCOUNT_FROZEN"
+        ],
+        "balance_after": 83000
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "seq-19",
+      "event": {
+        "session_id": "S-HARD-901",
+        "seq": 19,
+        "type": "SESSION_END",
+        "ts": "2026-12-10T22:19:00+06:00",
+        "received_at": "2026-12-10T22:19:00+06:00"
+      },
+      "expected_status": 200,
+      "expected_subset": {
+        "decision": "ACK"
+      },
+      "delay_ms": 0
+    },
+    {
+      "label": "unknown session",
+      "event": {
+        "session_id": "S-UNKNOWN",
+        "seq": 1,
+        "type": "LOGIN",
+        "ts": "2026-12-10T22:10:00+06:00",
+        "received_at": "2026-12-10T22:10:00+06:00",
+        "customer": {
+          "id": "C-901",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 1800,
+          "last_active_days": 2,
+          "avg_monthly_out": 50000,
+          "home_geo": "Rajshahi"
+        },
+        "device_id": "D-NEW",
+        "geo": "Dhaka",
+        "success": false
+      },
+      "expected_status": 400,
+      "expected_subset": {
+        "error": "UNKNOWN_SESSION"
+      },
+      "delay_ms": 0
+    }
+  ],
+  "coverage": [
+    "out-of-order concurrent delivery",
+    "idempotent duplicate",
+    "payload mismatch",
+    "live rules replacement",
+    "history visible after rule update",
+    "HOLD reservation and hourly capacity exhaustion",
+    "analyst LEGIT capture",
+    "analyst FRAUD release and fraudster consequence",
+    "freeze precedence",
+    "credit into frozen account",
+    "insufficient/frozen pipeline ordering",
+    "missing/undefined fact semantics",
+    "stop rule",
+    "ledger balances",
+    "unknown session"
+  ]
+}

@@ -70,6 +70,11 @@ Deep integration stress replay (`gpt_data.json` with OOO wave, rules update, fre
 python3 scripts/gpt_test.py http://127.0.0.1:8000 scripts/gpt_data.json
 ```
 
+Adversarial integrated case (`copilot_data.json`):
+```bash
+python3 scripts/copilot_test.py http://127.0.0.1:8000 scripts/copilot_data.json
+```
+
 ## Deployment
 
 - **Docker**: `docker build -t night-watch . && docker run -p 8000:8000 -e GEMINI_API_KEY=... night-watch`

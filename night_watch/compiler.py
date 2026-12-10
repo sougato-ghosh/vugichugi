@@ -665,7 +665,7 @@ def _parse_leaf(clause: str, quotes: list[str]) -> dict[str, Any]:
     if m_lte_pre:
         return {"fact": fact, "op": "lte", "value": int(m_lte_pre.group(1))}
 
-    m_gte_suf = re.search(r"(-?\d+)\s*(?:taka|minutes|minute|days|times)?\s*or\s+more\b", c, re.I)
+    m_gte_suf = re.search(r"(-?\d+)\s*(?:taka|minutes|minute|days|times)?\s*(?:ago\s+)?or\s+more\b", c, re.I)
     if m_gte_suf:
         return {"fact": fact, "op": "gte", "value": int(m_gte_suf.group(1))}
     m_gte_pre = re.search(r"\bat\s+least\s+(-?\d+)\b", c, re.I)
